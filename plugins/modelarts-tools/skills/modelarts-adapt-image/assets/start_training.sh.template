@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# =============================================================================
+# ModelArts 训练启动入口 (wrapper)
+# -----------------------------------------------------------------------------
+# ModelArts 训练作业「启动命令」设为:
+#   bash /home/ma-user/start_training.sh <真实命令...>
+#
+# 作用: 补齐 Ascend 运行时 env + 训练必需变量, 再 exec 用户命令。
+#       镜像默认 USER=ma-user、WORKDIR=/home/ma-user、ENTRYPOINT=[]。
+#
+# 示例:
+#   bash /home/ma-user/start_training.sh bash /path/to/run_train.sh
+#   bash /home/ma-user/start_training.sh bash ${MA_JOB_DIR}/demo-code/main.sh
+#   bash /home/ma-user/start_training.sh python ${MA_JOB_DIR}/demo-code/train.py
+# =============================================================================
+set -u
+
+# --- [ASCEND ONLY] Ascend 运行时环境兜底 source ---
+# 基础镜像已把大部分 Ascend ENV 烘焙, 这里再 source 一次保证完整 (含 devlib 等)。
+# 非 Ascend 镜像可删除这两行。
+source /usr/local/Ascend/ascend-toolkit/set_env.sh 2>/dev/null || true
+source /usr/local/Ascend/nnal/atb/set_env.sh 2>/dev/null || true
+
+# --- 训练必需变量 (按具体框架/任务修改: 取消注释或增删) ---
+# verl-omni Qwen3-Omni Thinker GSPO / 910C 示例:
+# export VERL_USE_EXTERNAL_MODULES=verl_omni.utils.tokenizer_patch
+# export VLLM_ASCEND_ENABLE_NZ=0
+# export RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+
+# --- 透传用户命令 ---
+if [ "$#" -eq 0 ]; then
+  echo "[start_training.sh] Ascend env ready. No command supplied."
+  echo "[start_training.sh] Usage: bash /home/ma-user/start_training.sh <command...>"
+  exit 0
+fi
+exec "$@"

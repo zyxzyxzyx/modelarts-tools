@@ -1,0 +1,45 @@
+# syntax=docker/dockerfile:1
+###############################################################################
+# ModelArts adaptation layer
+#   Product tag : <NEW_TAG>          e.g. myimg:1.0-modelarts
+#   Source image: <SOURCE_IMAGE>     e.g. myimg:1.0
+# 依据: https://support.huaweicloud.com/usermanual-standard-modelarts/docker-modelarts_0029.html
+#       https://support.huaweicloud.com/docker-modelarts/docker-modelarts_6031.html
+#
+# 填法: 先跑 scripts/preflight_inspect.sh <SOURCE_IMAGE>, 按结果调整下方注释行。
+###############################################################################
+FROM <SOURCE_IMAGE>
+
+USER root
+
+# --- ma-user (uid 1000) / ma-group (gid 100) ---
+# preflight 若报 "gid 100 EXISTS": 删除下面 groupadd 行, 保留 useradd -g 100。
+# preflight 若报 "gid 100 absent": 保留 groupadd 行。
+# RUN groupadd ma-group -g 100
+# preflight 若报 "uid 1000 EXISTS": 删除下面 useradd 行。
+RUN useradd -m -d /home/ma-user -s /bin/bash -g 100 -u 1000 ma-user
+
+# --- ModelArts 必需: 日志不丢 ---
+ENV PYTHONUNBUFFERED=1
+
+# --- [ASCEND ONLY] 运行时环境修复 ---
+# ModelArts 用非交互 `bash xxx.sh`/`python xxx.py` 跑启动命令, 不 source 任何 rc 文件,
+# 只有镜像 ENV 生效。若 preflight 报 "DEVLIB GAP FOUND" (无 source 时 import torch_npu
+# 报 libascend_hal.so 缺失), 取消下面一行注释 (路径按 preflight 输出, 通常即此值)。
+# ENV LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/usr/local/Ascend/cann-9.0.0/devlib
+
+# --- ma-user 可写缓存目录 ---
+# /vllm-workspace 等对 ma-user 只读, 避免在其下写 __pycache__ 失败;
+# 只 chown /home/ma-user 下的小目录, 不要 chown -R 主树 (会令镜像翻倍)。
+RUN mkdir -p /home/ma-user/.pycache /home/ma-user/.cache && \
+    chown -R ma-user:100 /home/ma-user
+ENV PYTHONPYCACHEPREFIX=/home/ma-user/.pycache
+
+# --- 启动包装脚本: 补齐 Ascend env + 训练变量, ModelArts 启动命令调用 ---
+COPY --chown=ma-user:100 start_training.sh /home/ma-user/start_training.sh
+RUN chmod +x /home/ma-user/start_training.sh
+
+# --- ModelArts 规范: 默认用户与工作目录, 空 entrypoint 让启动命令直接生效 ---
+USER ma-user
+WORKDIR /home/ma-user
+ENTRYPOINT []

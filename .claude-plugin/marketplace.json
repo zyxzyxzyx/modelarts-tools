@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "modelarts-marketplace",
+  "description": "Huawei Cloud ModelArts tooling for Claude Code",
+  "owner": {
+    "name": "modelarts-tools"
+  },
+  "plugins": [
+    {
+      "name": "modelarts-tools",
+      "description": "Adapt Ascend / vllm-ascend training images to Huawei Cloud ModelArts (custom training images).",
+      "author": {
+        "name": "modelarts-tools"
+      },
+      "source": "./plugins/modelarts-tools",
+      "category": "developer-tools"
+    }
+  ]
+}

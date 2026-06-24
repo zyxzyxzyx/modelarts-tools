@@ -1,0 +1,7 @@
+{
+  "name": "modelarts-tools",
+  "description": "Tools for adapting Ascend / vllm-ascend / torch_npu Docker training images to Huawei Cloud ModelArts. Bundles the modelarts-adapt-image skill: preflight inspection, ModelArts adaptation Dockerfile + startup wrapper, the libascend_hal.so / devlib / LD_LIBRARY_PATH fix, verification, and SWR push & training-job configuration guidance.",
+  "author": {
+    "name": "modelarts-tools"
+  }
+}
